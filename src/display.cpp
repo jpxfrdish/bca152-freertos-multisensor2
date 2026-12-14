@@ -169,7 +169,7 @@ void display_init(void)
     esp_lcd_panel_ssd1306_config_t ssdCfg = {};
     ssdCfg.height = OLED_H;
     esp_lcd_panel_dev_config_t panelCfg = {};
-    panelCfg.reset_gpio_num = -1;
+    panelCfg.reset_gpio_num = GPIO_NUM_NC;   // no reset pin connected
     panelCfg.bits_per_pixel = 1;
     panelCfg.vendor_config = &ssdCfg;
     ESP_ERROR_CHECK(esp_lcd_new_panel_ssd1306(io, &panelCfg, &s_panel));
@@ -177,6 +177,7 @@ void display_init(void)
     ESP_ERROR_CHECK(esp_lcd_panel_reset(s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_init(s_panel));
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(s_panel, true));
+    ESP_ERROR_CHECK(esp_lcd_panel_mirror(s_panel, true, true));   // rotate 180 degrees
 
     fbClear();
     drawText(0, 0, "ROOM MONITOR", 1);
