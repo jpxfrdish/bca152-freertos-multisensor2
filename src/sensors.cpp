@@ -1,11 +1,11 @@
 #include "sensors.h"
-#include "rtos_objects.h"
 
 #include "dht22.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "rtos_objects.h"
 
 static const char *TAG = "SensorTask";
 
@@ -72,6 +72,10 @@ void sensorTask(void *pvParameters)
         ESP_LOGI(TAG, "T=%.2f C  H=%.2f %%  Light=%d %% (raw=%d)  tick=%lu",
                  data.temperature, data.humidity, data.lightLevel, raw,
                  (unsigned long)xTaskGetTickCount());
+
+        // Publish the newest reading to each consumer (never blocks).
+        xQueueOverwrite(g_displayQueue, &data);
+        xQueueOverwrite(g_alarmQueue, &data);
 
         // Blocked until exactly SENSOR_PERIOD after the previous wake time.
         vTaskDelayUntil(&lastWakeTime, SENSOR_PERIOD);
