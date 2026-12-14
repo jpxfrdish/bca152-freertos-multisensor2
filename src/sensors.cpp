@@ -1,4 +1,5 @@
 #include "sensors.h"
+#include "rtos_objects.h"
 
 #include "dht22.h"
 #include "esp_adc/adc_oneshot.h"
