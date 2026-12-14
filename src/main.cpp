@@ -1,3 +1,4 @@
+#include "alarm.h"
 #include "display.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -17,6 +18,7 @@ extern "C" void app_main(void)
     sensors_init();
     display_init();
     input_init();
+    alarm_init();
 
     // 2. FreeRTOS object creation
     rtos_objects_create();
@@ -24,5 +26,6 @@ extern "C" void app_main(void)
     // 3. Task creation (DisplayTask first, so its handle exists before others notify it)
     xTaskCreate(displayTask, "DisplayTask", 4096, NULL, 1, &g_displayTaskHandle);
     xTaskCreate(sensorTask, "SensorTask", 4096, NULL, 2, NULL);
+    xTaskCreate(alarmTask, "AlarmTask", 3072, NULL, 2, NULL);
     xTaskCreate(inputTask, "InputTask", 3072, NULL, 3, NULL);
 }
