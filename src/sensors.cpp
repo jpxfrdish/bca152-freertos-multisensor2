@@ -74,8 +74,11 @@ void sensorTask(void *pvParameters)
                  (unsigned long)xTaskGetTickCount());
 
         // Publish the newest reading to each consumer (never blocks).
-        xQueueOverwrite(g_displayQueue, &data);
+               xQueueOverwrite(g_displayQueue, &data);
         xQueueOverwrite(g_alarmQueue, &data);
+        if (g_displayTaskHandle != nullptr) {
+            xTaskNotifyGive(g_displayTaskHandle);   // tell DisplayTask new data is ready
+        }
 
         // Blocked until exactly SENSOR_PERIOD after the previous wake time.
         vTaskDelayUntil(&lastWakeTime, SENSOR_PERIOD);

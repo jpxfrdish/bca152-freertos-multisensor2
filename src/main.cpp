@@ -2,6 +2,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "input.h"
 #include "rtos_objects.h"
 #include "sensors.h"
 
@@ -15,11 +16,13 @@ extern "C" void app_main(void)
     // 1. Hardware initialization
     sensors_init();
     display_init();
+    input_init();
 
     // 2. FreeRTOS object creation
     rtos_objects_create();
 
-    // 3. Task creation
+    // 3. Task creation (DisplayTask first, so its handle exists before others notify it)
+    xTaskCreate(displayTask, "DisplayTask", 4096, NULL, 1, &g_displayTaskHandle);
     xTaskCreate(sensorTask, "SensorTask", 4096, NULL, 2, NULL);
-    xTaskCreate(displayTask, "DisplayTask", 4096, NULL, 1, NULL);
+    xTaskCreate(inputTask, "InputTask", 3072, NULL, 3, NULL);
 }

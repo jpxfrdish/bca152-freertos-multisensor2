@@ -1,4 +1,5 @@
 #include "display.h"
+#include "display_mode.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -186,14 +187,36 @@ void display_init(void)
     ESP_LOGI(TAG, "OLED initialized");
 }
 
-static void renderTemperature(const SensorData &data)
+static void render(const SensorData &data, DisplayMode mode, bool haveData)
 {
-    char value[16];
-    snprintf(value, sizeof(value), "%.1f C", data.temperature);
+    char value[20];
+    if (!haveData) {
+        snprintf(value, sizeof(value), "--");
+    } else {
+        switch (mode) {
+        case DisplayMode::TEMPERATURE:
+            snprintf(value, sizeof(value), "%.1f C", data.temperature);
+            break;
+        case DisplayMode::HUMIDITY:
+            snprintf(value, sizeof(value), "%.1f %%", data.humidity);
+            break;
+        case DisplayMode::LIGHT:
+            snprintf(value, sizeof(value), "%d %%", data.lightLevel);
+            break;
+        case DisplayMode::MOTION:
+        default:
+            snprintf(value, sizeof(value), "%s", data.motionDetected ? "YES" : "NO");
+            break;
+        }
+    }
+
+    char page[16];   // large enough for any int value (compiler-proven safe)
+    snprintf(page, sizeof(page), "%d/4", static_cast<int>(mode) + 1);
 
     fbClear();
     drawText(0, 0, "ROOM MONITOR", 1);
-    drawText(0, 20, "Temperature", 1);
+    drawText(110, 0, page, 1);
+    drawText(0, 20, displayModeName(mode), 1);
     drawText(0, 36, value, 2);
     fbFlush();
 }
@@ -202,10 +225,19 @@ void displayTask(void *pvParameters)
 {
     (void)pvParameters;
     SensorData data = {};
+    DisplayMode mode = DisplayMode::TEMPERATURE;
+    bool haveData = false;
+
     for (;;) {
-        // Blocked (no CPU used) until SensorTask publishes a new reading.
-        if (xQueueReceive(g_displayQueue, &data, portMAX_DELAY) == pdTRUE) {
-            renderTemperature(data);
+        // Blocked until SensorTask (new data) or InputTask (new page) notifies us.
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        // Peek = read the latest value WITHOUT removing it from the mailbox.
+        if (xQueuePeek(g_displayQueue, &data, 0) == pdTRUE) {
+            haveData = true;
         }
+        xQueuePeek(g_modeQueue, &mode, 0);
+
+        render(data, mode, haveData);
     }
 }
