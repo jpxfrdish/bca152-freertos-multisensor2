@@ -8,7 +8,8 @@
     { "type": "wokwi-photoresistor-sensor", "id": "ldr1", "top": 60, "left": 170, "attrs": {} },
     { "type": "board-ssd1306", "id": "oled1", "top": 170, "left": 180, "attrs": { "i2cAddress": "0x3c" } },
     { "type": "wokwi-ky-040", "id": "encoder1", "top": 160, "left": -230, "attrs": {} },
-    { "type": "wokwi-buzzer", "id": "bz1", "top": -110, "left": -150, "attrs": { "volume": "0.1" } }
+    { "type": "wokwi-buzzer", "id": "bz1", "top": -110, "left": -150, "attrs": { "volume": "0.1" } },
+    { "type": "wokwi-pir-motion-sensor", "id": "pir1", "top": -120, "left": 300, "attrs": {} }
   ],
   "connections": [
     [ "esp:TX", "$serialMonitor:RX", "", [] ],
@@ -28,7 +29,10 @@
     [ "encoder1:CLK", "esp:32", "yellow", [] ],
     [ "encoder1:DT", "esp:33", "cyan", [] ],
     [ "bz1:1", "esp:GND.1", "black", [] ],
-    [ "bz1:2", "esp:26", "magenta", [] ]
+    [ "bz1:2", "esp:26", "magenta", [] ],
+    [ "pir1:VCC", "esp:3V3", "red", [] ],
+    [ "pir1:GND", "esp:GND.2", "black", [] ],
+    [ "pir1:OUT", "esp:27", "white", [] ]
   ],
   "dependencies": {}
 }

@@ -5,6 +5,7 @@
 #include "driver/ledc.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "rtos_objects.h"
@@ -55,16 +56,37 @@ void alarmTask(void *pvParameters)
     AlarmState lastState = AlarmState::NORMAL;
 
     for (;;) {
-        // Blocked (no CPU used) until SensorTask publishes a new reading.
-        if (xQueueReceive(g_alarmQueue, &data, portMAX_DELAY) == pdTRUE) {
-            const AlarmState state = evaluateTemperature(data.temperature);   // pure logic
-            setBuzzer(state != AlarmState::NORMAL);                             // hardware
+        // INACTIVE: silence the buzzer and stay Blocked on the event group until ACTIVE.
+        if ((xEventGroupGetBits(g_systemEvents) & EVENT_ACTIVE) == 0) {
+            setBuzzer(false);
+            xEventGroupClearBits(g_systemEvents, EVENT_ALARM);
+            lastState = AlarmState::NORMAL;
+            ESP_LOGI(TAG, "Alarm suspended (system INACTIVE)");
+            xEventGroupWaitBits(g_systemEvents, EVENT_ACTIVE, pdFALSE, pdTRUE, portMAX_DELAY);
+            ESP_LOGI(TAG, "Alarm resumed (system ACTIVE)");
+        }
 
-            if (state != lastState) {   // log only when the state changes
-                ESP_LOGI(TAG, "%s -> %s (T=%.1f C)", alarmStateName(lastState),
-                         alarmStateName(state), data.temperature);
-                lastState = state;
+        // Blocked (no CPU used) until SensorTask publishes a new reading.
+        if (xQueueReceive(g_alarmQueue, &data, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+        if ((xEventGroupGetBits(g_systemEvents) & EVENT_ACTIVE) == 0) {
+            continue;   // became INACTIVE while waiting -> handled at the top of the loop
+        }
+
+        const AlarmState state = evaluateTemperature(data.temperature);   // pure logic
+        setBuzzer(state != AlarmState::NORMAL);                             // hardware
+
+        if (state != lastState) {
+            if (state != AlarmState::NORMAL) {
+                xEventGroupSetBits(g_systemEvents, EVENT_ALARM);
+            } else {
+                xEventGroupClearBits(g_systemEvents, EVENT_ALARM);
             }
+            xTaskNotifyGive(g_displayTaskHandle);   // show/hide "ALARM!" on the OLED
+            ESP_LOGI(TAG, "%s -> %s (T=%.1f C)", alarmStateName(lastState),
+                     alarmStateName(state), data.temperature);
+            lastState = state;
         }
     }
 }

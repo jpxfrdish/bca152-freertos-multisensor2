@@ -1,4 +1,4 @@
-#include "display.h"
+﻿#include "display.h"
 #include "display_mode.h"
 
 #include <stdio.h>
@@ -11,6 +11,7 @@
 #include "esp_lcd_panel_vendor.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
 #include "freertos/task.h"
 #include "rtos_objects.h"
 #include "sensors.h"
@@ -187,10 +188,21 @@ void display_init(void)
     ESP_LOGI(TAG, "OLED initialized");
 }
 
-static void render(const SensorData &data, DisplayMode mode, bool haveData)
+static bool s_displayOn = true;
+
+// Turns the OLED panel on/off only when the requested state changes.
+static void setDisplayPower(bool on)
+{
+    if (on != s_displayOn) {
+        esp_lcd_panel_disp_on_off(s_panel, on);
+        s_displayOn = on;
+    }
+}
+
+static void render(const SensorData &data, DisplayMode mode, bool haveData, bool alarmActive)
 {
     char value[20];
-    if (!haveData) {
+    if (!haveData && mode != DisplayMode::MOTION) {
         snprintf(value, sizeof(value), "--");
     } else {
         switch (mode) {
@@ -214,7 +226,7 @@ static void render(const SensorData &data, DisplayMode mode, bool haveData)
     snprintf(page, sizeof(page), "%d/4", static_cast<int>(mode) + 1);
 
     fbClear();
-    drawText(0, 0, "ROOM MONITOR", 1);
+    drawText(0, 0, alarmActive ? "ALARM!" : "ROOM MONITOR", 1);
     drawText(110, 0, page, 1);
     drawText(0, 20, displayModeName(mode), 1);
     drawText(0, 36, value, 2);
@@ -229,15 +241,23 @@ void displayTask(void *pvParameters)
     bool haveData = false;
 
     for (;;) {
-        // Blocked until SensorTask (new data) or InputTask (new page) notifies us.
+        // Blocked until another task notifies: new data, new page, motion, alarm or state change.
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+        const EventBits_t bits = xEventGroupGetBits(g_systemEvents);
+        if ((bits & EVENT_ACTIVE) == 0) {
+            setDisplayPower(false);   // INACTIVE: OLED off, skip all drawing work
+            continue;
+        }
+        setDisplayPower(true);
 
         // Peek = read the latest value WITHOUT removing it from the mailbox.
         if (xQueuePeek(g_displayQueue, &data, 0) == pdTRUE) {
             haveData = true;
         }
         xQueuePeek(g_modeQueue, &mode, 0);
+        data.motionDetected = (bits & EVENT_MOTION) != 0;   // live PIR state
 
-        render(data, mode, haveData);
+        render(data, mode, haveData, (bits & EVENT_ALARM) != 0);
     }
 }

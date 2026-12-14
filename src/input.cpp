@@ -6,6 +6,7 @@
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "rtos_objects.h"
@@ -53,13 +54,17 @@ void inputTask(void *pvParameters)
 
     for (;;) {
         // Blocked (no CPU used) until the ISR queues an encoder step.
-        if (xQueueReceive(g_encoderQueue, &step, portMAX_DELAY) == pdTRUE) {
-            mode = (step > 0) ? nextDisplayMode(mode) : previousDisplayMode(mode);
-
-            xQueueOverwrite(g_modeQueue, &mode);     // publish the new page
-            xTaskNotifyGive(g_displayTaskHandle);    // wake DisplayTask to redraw now
-
-            ESP_LOGI(TAG, "%s -> %s", (step > 0) ? "CW" : "CCW", displayModeName(mode));
+        if (xQueueReceive(g_encoderQueue, &step, portMAX_DELAY) != pdTRUE) {
+            continue;
         }
+        if ((xEventGroupGetBits(g_systemEvents) & EVENT_ACTIVE) == 0) {
+            ESP_LOGI(TAG, "Step ignored (system INACTIVE)");
+            continue;   // encoder is only active in the ACTIVE state
+        }
+
+        mode = (step > 0) ? nextDisplayMode(mode) : previousDisplayMode(mode);
+        xQueueOverwrite(g_modeQueue, &mode);     // publish the new page
+        xTaskNotifyGive(g_displayTaskHandle);    // wake DisplayTask to redraw now
+        ESP_LOGI(TAG, "%s -> %s", (step > 0) ? "CW" : "CCW", displayModeName(mode));
     }
 }

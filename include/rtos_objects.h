@@ -1,8 +1,16 @@
 #pragma once
 
 #include "freertos/FreeRTOS.h"
+#include "freertos/event_groups.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+
+// ---- Event group bits (see report for producer/consumer table) ----
+#define EVENT_ACTIVE BIT0   // set by StateTask while the system is ACTIVE
+#define EVENT_MOTION BIT1   // set by MotionTask while the PIR output is HIGH
+#define EVENT_ALARM  BIT2   // set by AlarmTask while the temperature is out of range
+
+extern EventGroupHandle_t g_systemEvents;
 
 // Mailbox (length 1, xQueueOverwrite): latest SensorData for DisplayTask (read with xQueuePeek).
 extern QueueHandle_t g_displayQueue;

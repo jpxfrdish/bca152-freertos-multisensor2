@@ -4,8 +4,10 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "input.h"
+#include "motion.h"
 #include "rtos_objects.h"
 #include "sensors.h"
+#include "system_state.h"
 
 static const char *TAG = "main";
 
@@ -19,6 +21,7 @@ extern "C" void app_main(void)
     display_init();
     input_init();
     alarm_init();
+    motion_init();
 
     // 2. FreeRTOS object creation
     rtos_objects_create();
@@ -27,5 +30,7 @@ extern "C" void app_main(void)
     xTaskCreate(displayTask, "DisplayTask", 4096, NULL, 1, &g_displayTaskHandle);
     xTaskCreate(sensorTask, "SensorTask", 4096, NULL, 2, NULL);
     xTaskCreate(alarmTask, "AlarmTask", 3072, NULL, 2, NULL);
+    xTaskCreate(stateTask, "StateTask", 3072, NULL, 2, NULL);
+    xTaskCreate(motionTask, "MotionTask", 3072, NULL, 3, NULL);
     xTaskCreate(inputTask, "InputTask", 3072, NULL, 3, NULL);
 }
