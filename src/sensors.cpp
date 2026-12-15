@@ -1,3 +1,4 @@
+﻿#include "serial_log.h"
 #include "sensors.h"
 
 #include "dht22.h"
@@ -60,7 +61,7 @@ void sensorTask(void *pvParameters)
             data.temperature = temperature;
             data.humidity = humidity;
         } else {
-            ESP_LOGW(TAG, "DHT22 read failed: %s (keeping last values)",
+            LOGW(TAG, "DHT22 read failed: %s (keeping last values)",
                      esp_err_to_name(err));
         }
 
@@ -69,7 +70,7 @@ void sensorTask(void *pvParameters)
             data.lightLevel = sensors_rawToLightPercent(raw);
         }
 
-        ESP_LOGI(TAG, "T=%.2f C  H=%.2f %%  Light=%d %% (raw=%d)  tick=%lu",
+        LOGI(TAG, "T=%.2f C  H=%.2f %%  Light=%d %% (raw=%d)  tick=%lu",
                  data.temperature, data.humidity, data.lightLevel, raw,
                  (unsigned long)xTaskGetTickCount());
 

@@ -1,3 +1,4 @@
+﻿#include "serial_log.h"
 #include "input.h"
 
 #include <stdint.h>
@@ -58,13 +59,13 @@ void inputTask(void *pvParameters)
             continue;
         }
         if ((xEventGroupGetBits(g_systemEvents) & EVENT_ACTIVE) == 0) {
-            ESP_LOGI(TAG, "Step ignored (system INACTIVE)");
+            LOGI(TAG, "Step ignored (system INACTIVE)");
             continue;   // encoder is only active in the ACTIVE state
         }
 
         mode = (step > 0) ? nextDisplayMode(mode) : previousDisplayMode(mode);
         xQueueOverwrite(g_modeQueue, &mode);     // publish the new page
         xTaskNotifyGive(g_displayTaskHandle);    // wake DisplayTask to redraw now
-        ESP_LOGI(TAG, "%s -> %s", (step > 0) ? "CW" : "CCW", displayModeName(mode));
+        LOGI(TAG, "%s -> %s", (step > 0) ? "CW" : "CCW", displayModeName(mode));
     }
 }

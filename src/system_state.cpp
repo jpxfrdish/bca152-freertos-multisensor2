@@ -1,3 +1,4 @@
+﻿#include "serial_log.h"
 #include "system_state.h"
 
 #include "esp_log.h"
@@ -37,7 +38,7 @@ void stateTask(void *pvParameters)
                 xEventGroupClearBits(g_systemEvents, EVENT_ACTIVE);
             }
             xTaskNotifyGive(g_displayTaskHandle);   // switch the OLED on/off now
-            ESP_LOGI(TAG, "%s -> %s", systemStateName(state), systemStateName(next));
+            LOGI(TAG, "%s -> %s", systemStateName(state), systemStateName(next));
             state = next;
         }
 

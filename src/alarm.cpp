@@ -1,3 +1,4 @@
+﻿#include "serial_log.h"
 #include "alarm.h"
 
 #include "alarm_logic.h"
@@ -61,9 +62,9 @@ void alarmTask(void *pvParameters)
             setBuzzer(false);
             xEventGroupClearBits(g_systemEvents, EVENT_ALARM);
             lastState = AlarmState::NORMAL;
-            ESP_LOGI(TAG, "Alarm suspended (system INACTIVE)");
+            LOGI(TAG, "Alarm suspended (system INACTIVE)");
             xEventGroupWaitBits(g_systemEvents, EVENT_ACTIVE, pdFALSE, pdTRUE, portMAX_DELAY);
-            ESP_LOGI(TAG, "Alarm resumed (system ACTIVE)");
+            LOGI(TAG, "Alarm resumed (system ACTIVE)");
         }
 
         // Blocked (no CPU used) until SensorTask publishes a new reading.
@@ -84,7 +85,7 @@ void alarmTask(void *pvParameters)
                 xEventGroupClearBits(g_systemEvents, EVENT_ALARM);
             }
             xTaskNotifyGive(g_displayTaskHandle);   // show/hide "ALARM!" on the OLED
-            ESP_LOGI(TAG, "%s -> %s (T=%.1f C)", alarmStateName(lastState),
+            LOGI(TAG, "%s -> %s (T=%.1f C)", alarmStateName(lastState),
                      alarmStateName(state), data.temperature);
             lastState = state;
         }

@@ -1,4 +1,5 @@
-﻿#include "display.h"
+﻿#include "serial_log.h"
+#include "display.h"
 #include "display_mode.h"
 
 #include <stdio.h>
@@ -185,7 +186,7 @@ void display_init(void)
     drawText(0, 0, "ROOM MONITOR", 1);
     drawText(0, 24, "Waiting for data", 1);
     fbFlush();
-    ESP_LOGI(TAG, "OLED initialized");
+    LOGI(TAG, "OLED initialized");
 }
 
 static bool s_displayOn = true;

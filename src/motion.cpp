@@ -1,3 +1,4 @@
+﻿#include "serial_log.h"
 #include "motion.h"
 
 #include "driver/gpio.h"
@@ -39,7 +40,7 @@ void motionTask(void *pvParameters)
                 xEventGroupClearBits(g_systemEvents, EVENT_MOTION);
             }
             xTaskNotifyGive(g_displayTaskHandle);   // Motion page shows it immediately
-            ESP_LOGI(TAG, "%s", level ? "Motion detected" : "Motion ended");
+            LOGI(TAG, "%s", level ? "Motion detected" : "Motion ended");
             lastLevel = level;
         }
 
